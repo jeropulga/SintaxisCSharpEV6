@@ -1,4 +1,4 @@
-namespace EV08.Legacy;
+﻿namespace EV08.Legacy;
 
 public class UsuarioService
 {
@@ -15,4 +15,3 @@ public class UsuarioService
     public int TotalActivos() => usuarios.Count(u => u.Activo);
     public int TotalInactivos() => usuarios.Count(u => !u.Activo);
 }
-

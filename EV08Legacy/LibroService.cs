@@ -1,4 +1,4 @@
-namespace EV08.Legacy;
+﻿namespace EV08.Legacy;
 
 public class LibroService
 {
@@ -16,4 +16,3 @@ public class LibroService
     public int TotalDisponibles() => libros.Count(l => l.Disponible);
     public int TotalPrestados() => libros.Count(l => !l.Disponible);
 }
-

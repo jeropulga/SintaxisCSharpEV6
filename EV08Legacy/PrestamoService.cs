@@ -1,4 +1,4 @@
-namespace EV08.Legacy;
+﻿namespace EV08.Legacy;
 
 public class PrestamoService
 {
@@ -39,4 +39,3 @@ public class PrestamoService
                 ? EstadoPrestamo.Vencido
                 : EstadoPrestamo.Activo;
 }
-
