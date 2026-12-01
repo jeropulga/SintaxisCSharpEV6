@@ -1,39 +1,27 @@
-public class PrestamoService
+﻿public sealed class PrestamoService(IPrestamoRepository repositorio,ILibroRepository libros,IUsuarioRepository usuarios)
 {
-    private readonly List<Prestamo> prestamos = new();
-
-    public void AgregarPrestamo(Prestamo prestamo) { ArgumentNullException.ThrowIfNull(prestamo); prestamos.Add(prestamo); }
-    public bool EliminarPrestamo(int id) { var prestamo = BuscarPorId(id); return prestamo is not null && prestamos.Remove(prestamo); }
-    public List<Prestamo> ObtenerTodos() => prestamos.ToList();
-    public Prestamo? BuscarPorId(int id) => prestamos.FirstOrDefault(p => p.Id == id);
-    public List<Prestamo> BuscarPorEstado(EstadoPrestamo estado) => prestamos.Where(p => EstadoActual(p) == estado).ToList();
-    public List<Prestamo> OrdenarPorFechaLimite() => prestamos.OrderBy(p => p.FechaVencimiento).ToList();
-
-    public bool RegistrarDevolucion(int id, DateTime? fecha = null)
+    private readonly IPrestamoRepository _repo=repositorio;private readonly ILibroRepository _libros=libros;private readonly IUsuarioRepository _usuarios=usuarios;
+    public int RegistrarPrestamo(int libroId,int usuarioId,int dias=14)
     {
-        var prestamo = BuscarPorId(id);
-        if (prestamo is null || EstadoActual(prestamo) == EstadoPrestamo.Devuelto) return false;
-        prestamo.FechaDevolucion = (fecha ?? DateTime.Today).Date;
-        prestamo.Estado = EstadoPrestamo.Devuelto;
-        prestamo.Libro.Disponible = true;
-        return true;
+        if(dias<1||dias>90)throw new ReglaNegocioException("El plazo debe estar entre 1 y 90 días.");
+        var libro=_libros.ObtenerPorId(libroId)??throw new ReglaNegocioException("No existe el libro indicado.");
+        if(!libro.Disponible)throw new LibroNoDisponibleException("El libro no está disponible.");
+        var usuario=_usuarios.ObtenerPorId(usuarioId)??throw new ReglaNegocioException("No existe el usuario indicado.");
+        if(!usuario.Activo)throw new ReglaNegocioException("El usuario está inactivo y no puede solicitar préstamos.");
+        var inicio=DateTime.Now;return _repo.Registrar(new Prestamo(0,libro,usuario,inicio,inicio.AddDays(dias)));
     }
-
-    public int TotalPrestamos() => prestamos.Count;
-    public int TotalActivos() => prestamos.Count(p => EstadoActual(p) == EstadoPrestamo.Activo);
-    public int TotalVencidos() => prestamos.Count(p => EstadoActual(p) == EstadoPrestamo.Vencido);
-    public int TotalDevueltos() => prestamos.Count(p => EstadoActual(p) == EstadoPrestamo.Devuelto);
-    public double PromedioDiasPrestamo() => prestamos.Count == 0 ? 0 : prestamos.Average(p => p.DiasTranscurridos());
-    public double PromedioDiasPrestamosDevueltos()
-    {
-        var devueltos = prestamos.Where(p => EstadoActual(p) == EstadoPrestamo.Devuelto).ToList();
-        return devueltos.Count == 0 ? 0 : devueltos.Average(p => p.DiasTranscurridos());
-    }
-
-    private static EstadoPrestamo EstadoActual(Prestamo prestamo) =>
-        prestamo.FechaDevolucion.HasValue || prestamo.Estado == EstadoPrestamo.Devuelto
-            ? EstadoPrestamo.Devuelto
-            : prestamo.EstaVencido() || prestamo.Estado == EstadoPrestamo.Vencido
-                ? EstadoPrestamo.Vencido
-                : EstadoPrestamo.Activo;
+    public int AgregarPrestamo(Prestamo prestamo){ArgumentNullException.ThrowIfNull(prestamo);return RegistrarPrestamo(prestamo.Libro.Id,prestamo.Usuario.Id,Math.Max(1,(prestamo.FechaVencimiento.Date-prestamo.FechaPrestamo.Date).Days));}
+    public bool RegistrarDevolucion(int id,DateTime? fecha=null)=>_repo.RegistrarDevolucion(id,fecha??DateTime.Now);
+    public bool EliminarPrestamo(int id)=>_repo.Eliminar(id);
+    public List<Prestamo> ObtenerTodos()=>_repo.ObtenerTodos().ToList();
+    public Prestamo? BuscarPorId(int id)=>_repo.ObtenerPorId(id);
+    public List<Prestamo> BuscarPorEstado(EstadoPrestamo estado)=>ObtenerTodos().Where(p=>EstadoActual(p)==estado).ToList();
+    public List<Prestamo> OrdenarPorFechaLimite()=>ObtenerTodos().OrderBy(p=>p.FechaVencimiento).ToList();
+    public long TotalPrestamos()=>ObtenerTodos().LongCount();
+    public long TotalActivos()=>_repo.ContarActivos();
+    public long TotalVencidos()=>ObtenerTodos().LongCount(p=>EstadoActual(p)==EstadoPrestamo.Vencido);
+    public long TotalDevueltos()=>ObtenerTodos().LongCount(p=>EstadoActual(p)==EstadoPrestamo.Devuelto);
+    public double PromedioDiasPrestamo()=>ObtenerTodos() is {Count:>0} all?all.Average(p=>p.DiasTranscurridos()):0;
+    public double PromedioDiasPrestamosDevueltos(){var done=BuscarPorEstado(EstadoPrestamo.Devuelto);return done.Count==0?0:done.Average(p=>p.DiasTranscurridos());}
+    private static EstadoPrestamo EstadoActual(Prestamo p)=>p.FechaDevolucion.HasValue||p.Estado==EstadoPrestamo.Devuelto?EstadoPrestamo.Devuelto:p.EstaVencido()||p.Estado==EstadoPrestamo.Vencido?EstadoPrestamo.Vencido:EstadoPrestamo.Activo;
 }

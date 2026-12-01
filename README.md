@@ -1,30 +1,37 @@
-# Sistema de Biblioteca EV08
+# Sistema de Biblioteca EV08 y EV10
 
-Proyecto C# existente ampliado para la actividad EV08. Conserva los menús previos y agrega servicios con `List<T>` para libros, usuarios y préstamos.
+Proyecto de consola en C# que conserva la base de EV7/EV8 y amplía el Sistema de Biblioteca con persistencia SQLite para EV10.
 
 ## Abrir y ejecutar en Visual Studio Code
 
-1. Extrae el ZIP.
-2. En Visual Studio Code, selecciona **Archivo > Abrir carpeta** y elige `SistemaBibliotecaEV08`.
-3. Abre la terminal integrada y ejecuta `dotnet run`.
-4. En el menú, selecciona **6. Demostración EV08 (servicios)**.
+1. Abre la carpeta `SintaxisCSharpEV6` en Visual Studio Code.
+2. Abre la terminal integrada y ejecuta `dotnet restore`.
+3. Ejecuta `dotnet run`.
+4. La opción **6** conserva la demostración EV08 con `List<T>`; la opción **8** abre el sistema EV10 conectado a SQLite.
 
-Requiere el SDK de .NET 10. La opción 7 cierra el programa.
+Requiere el SDK de .NET 10. La aplicación crea la base en `%LOCALAPPDATA%\SistemaBibliotecaEV10\biblioteca.db`.
 
-## Qué demuestra
+## Qué demuestra EV08
 
 - Array de tamaño fijo frente a `List<T>` dinámica.
 - Búsquedas de libro, usuario y préstamo.
 - Ordenamientos por título, nombre y fecha límite.
 - KPIs de disponibilidad, actividad, estados de préstamos y promedio de días.
-- Registro de devolución y actualización de disponibilidad.
+- Registro de devolución y liberación del libro.
 
-La salida de una ejecución está en `evidencias/ev08-ejecucion.txt`.
+La salida histórica de EV08 está en `evidencias/ev08-ejecucion.txt`.
 
-## Video requerido por la guía
+## EV10 Persistencia SQLite
 
-La guía de la EV08 también pide entregar un video de YouTube que demuestre todas las funcionalidades. El código y la evidencia de consola están preparados; debes grabar la demostración y subir el video por separado.
+- Esquema SQLite con tablas `libros`, `usuarios` y `prestamos`, claves foráneas y restricciones.
+- Repositorios basados en interfaces y consultas parametrizadas.
+- Servicios conectados a los repositorios por constructor.
+- Búsquedas, ordenamientos, estadísticas, actualización y eliminación.
+- Préstamos y devoluciones atómicos mediante transacciones.
+- Datos persistentes al cerrar y volver a ejecutar.
 
-## Git Flow
+Consulta [EV10.md](EV10.md) para detalles, pasos de prueba y Git Flow.
 
-El repositorio conserva las ramas de trabajo y sus merges locales a `develop`. Consulta `EV08.md` para ver las ramas creadas para esta actividad.
+## Video de evidencia
+
+La guía solicita un video de YouTube que demuestre las funciones y la persistencia después de reiniciar la aplicación. Grábalo y comparte el enlace en el LMS.

@@ -1,0 +1,7 @@
+EV10 - prueba de integración ejecutada en consola
+
+1. Se creó un libro y un usuario desde el menú EV10.
+2. Se registró un préstamo: el libro pasó a no disponible y el KPI de préstamos activos fue 1.
+3. Se registró la devolución: el libro volvió a disponible y préstamos activos bajó a 0; el préstamo quedó Devuelto.
+4. Se cerró y abrió el programa en una segunda ejecución. La base conservó los registros y el estado Devuelto.
+5. dotnet build --no-restore: compilación correcta, 0 errores. NuGet reportó una advertencia de auditoría de vulnerabilidades por acceso denegado a una ruta de caché; no impidió la compilación.

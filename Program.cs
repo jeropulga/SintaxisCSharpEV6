@@ -1,7 +1,9 @@
-using System;
+﻿using System;
 
 internal static class Program
 {
+    private static PersistenciaMenu _menuPersistencia = null!;
+
     private static readonly Libro LibroPruebaUno = new(
         1, "9780307474728", "Cien años de soledad", "Gabriel García Márquez", 1967, "Novela");
     private static readonly Libro LibroPruebaDos = new(
@@ -19,7 +21,24 @@ internal static class Program
 
     private static void Main()
     {
-        ShowMainMenu();
+        try
+        {
+            var database = new Database();
+            database.Initialize();
+            var libroRepository = new LibroRepository(database);
+            var usuarioRepository = new UsuarioRepository(database);
+            var prestamoRepository = new PrestamoRepository(database);
+            var libroService = new LibroService(libroRepository);
+            var usuarioService = new UsuarioService(usuarioRepository);
+            var prestamoService = new PrestamoService(prestamoRepository, libroRepository, usuarioRepository);
+            _menuPersistencia = new PersistenciaMenu(libroService, usuarioService, prestamoService);
+            Console.WriteLine($"Base SQLite: {database.DatabasePath}");
+            ShowMainMenu();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"No se pudo iniciar el Sistema de Biblioteca: {ex.Message}");
+        }
     }
 
     private static void ShowMainMenu()
@@ -33,10 +52,11 @@ internal static class Program
             Console.WriteLine("3. Préstamos");
             Console.WriteLine("4. Búsquedas y reportes");
             Console.WriteLine("5. Guardar / Cargar datos");
-            Console.WriteLine("6. Demostración EV08 (servicios)");
+            Console.WriteLine("6. Demostración EV08 (servicios en memoria)");
             Console.WriteLine("7. Salir");
+            Console.WriteLine("8. EV10 Sistema de Biblioteca con SQLite");
 
-            switch (ReadOption("Seleccione una opción: ", 1, 7))
+            switch (ReadOption("Seleccione una opción: ", 1, 8))
             {
                 case 1: ShowBooksMenu(); break;
                 case 2: ShowUsersMenu(); break;
@@ -45,6 +65,7 @@ internal static class Program
                 case 5: ShowPersistenceMenu(); break;
                 case 6: RunServicesDemo(); break;
                 case 7: salir = ConfirmExitAndSave(); break;
+                case 8: _menuPersistencia.Ejecutar(); break;
             }
         }
     }
@@ -356,9 +377,9 @@ internal static class Program
 
     private static void RunServicesDemo()
     {
-        var libros = new LibroService();
-        var usuarios = new UsuarioService();
-        var prestamos = new PrestamoService();
+        var libros = new EV08.Legacy.LibroService();
+        var usuarios = new EV08.Legacy.UsuarioService();
+        var prestamos = new EV08.Legacy.PrestamoService();
 
         var cienAnios = new Libro(1, "9780307474728", "Cien años de soledad", "Gabriel García Márquez", 1967, "Novela", disponible: false);
         var principito = new Libro(2, "9788497592208", "El principito", "Antoine de Saint-Exupéry", 1943, "Fábula", disponible: false);

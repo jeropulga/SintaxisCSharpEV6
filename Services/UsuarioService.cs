@@ -1,15 +1,19 @@
-public class UsuarioService
-{
-    private readonly List<Usuario> usuarios = new();
+﻿using Microsoft.Data.Sqlite;
 
-    public void AgregarUsuario(Usuario usuario) { ArgumentNullException.ThrowIfNull(usuario); usuarios.Add(usuario); }
-    public bool EliminarUsuario(int id) { var usuario = BuscarPorId(id); return usuario is not null && usuarios.Remove(usuario); }
-    public List<Usuario> ObtenerTodos() => usuarios.ToList();
-    public Usuario? BuscarPorId(int id) => usuarios.FirstOrDefault(u => u.Id == id);
-    public Usuario? BuscarPorDocumento(string documento) => usuarios.FirstOrDefault(u => string.Equals(u.Documento, documento, StringComparison.OrdinalIgnoreCase));
-    public List<Usuario> BuscarPorNombre(string texto) => usuarios.Where(u => u.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase)).ToList();
-    public List<Usuario> OrdenarPorNombre() => usuarios.OrderBy(u => u.Nombre, StringComparer.OrdinalIgnoreCase).ToList();
-    public int TotalUsuarios() => usuarios.Count;
-    public int TotalActivos() => usuarios.Count(u => u.Activo);
-    public int TotalInactivos() => usuarios.Count(u => !u.Activo);
+public sealed class UsuarioService(IUsuarioRepository repositorio)
+{
+    private readonly IUsuarioRepository _repo=repositorio;
+    public int AgregarUsuario(Usuario usuario){ArgumentNullException.ThrowIfNull(usuario);Validar(usuario);try{return _repo.Crear(usuario);}catch(SqliteException ex) when(ex.SqliteErrorCode==19){throw new ReglaNegocioException("El documento ya está registrado o los datos del usuario no son válidos.");}}
+    public bool ActualizarUsuario(Usuario usuario){ArgumentNullException.ThrowIfNull(usuario);Validar(usuario);try{return _repo.Actualizar(usuario);}catch(SqliteException ex) when(ex.SqliteErrorCode==19){throw new ReglaNegocioException("Ese documento ya pertenece a otro usuario.");}}
+    public bool EliminarUsuario(int id){try{return _repo.Eliminar(id);}catch(SqliteException ex) when(ex.SqliteErrorCode==19){throw new ReglaNegocioException("No se puede eliminar un usuario con préstamos registrados.");}}
+    public List<Usuario> ObtenerTodos()=>_repo.ObtenerTodos().ToList();
+    public Usuario? BuscarPorId(int id)=>_repo.ObtenerPorId(id);
+    public Usuario? BuscarPorDocumento(string documento)=>_repo.ObtenerPorDocumento(documento);
+    public List<Usuario> BuscarPorNombre(string texto)=>ObtenerTodos().Where(u=>u.Nombre.Contains(texto,StringComparison.OrdinalIgnoreCase)).ToList();
+    public List<Usuario> Buscar(string texto)=>ObtenerTodos().Where(u=>u.Nombre.Contains(texto,StringComparison.OrdinalIgnoreCase)||u.Documento.Contains(texto,StringComparison.OrdinalIgnoreCase)).ToList();
+    public List<Usuario> OrdenarPorNombre()=>ObtenerTodos().OrderBy(u=>u.Nombre,StringComparer.OrdinalIgnoreCase).ToList();
+    public long TotalUsuarios()=>ObtenerTodos().LongCount();
+    public long TotalActivos()=>_repo.ContarActivos();
+    public long TotalInactivos()=>TotalUsuarios()-TotalActivos();
+    private static void Validar(Usuario u){if(string.IsNullOrWhiteSpace(u.Documento)||string.IsNullOrWhiteSpace(u.Nombre))throw new ReglaNegocioException("Documento y nombre son obligatorios.");}
 }
